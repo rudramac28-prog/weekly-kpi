@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weekly KPI</title>
+<meta name="description" content="A one-page weekly scorecard that reads two CSV files.">
+<style>
+/* Hallmark · v2.0.0 · genre: modern-minimal · theme: custom · shape: app screen · signature: the scorecard with a 12 week line in every row */
+:root {
+  color-scheme: light;
+  --page: #eef1f5;
+  --surface: #ffffff;
+  --picked: #eaf2fd;
+  --ink: #191919;
+  --quiet: #5a616c;
+  --rule: #d9dee6;
+  --series: #257de0;
+  --muted-line: #8b95a5;
+  --action: #1757ac;
+  --on-action: #ffffff;
+  --good: #0aac23;
+  --close: #fbb315;
+  --behind: #dc3c3d;
+  --mark-light: #ffffff;
+  --mark-dark: #191919;
+  --face: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --small: 0.875rem;
+  --body: 1rem;
+  --large: 1.1875rem;
+  --huge: 2rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #101113;
+    --surface: #191919;
+    --picked: #1d2a3b;
+    --ink: #efefef;
+    --quiet: #a3a9b3;
+    --rule: #33363c;
+    --series: #338ced;
+    --muted-line: #77808e;
+    --action: #9dc8f7;
+    --on-action: #101113;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { overflow-x: clip; }
+body { margin: 0; background: var(--page); color: var(--ink); font: var(--body)/1.45 var(--face); }
+main { max-width: 72rem; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+h1, h2, p { margin: 0; overflow-wrap: break-word; min-width: 0; }
+h1 { font-size: var(--body); font-weight: 600; color: var(--quiet); }
+h2 { font-size: var(--large); font-weight: 600; text-wrap: balance; }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 2rem; }
+#headline { font-size: var(--huge); font-weight: 600; line-height: 1.2; }
+#note { margin-top: 0.75rem; color: var(--quiet); font-size: var(--small); }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.controls label { font-size: var(--small); color: var(--quiet); }
+select, .controls button, .pick-file {
+  height: 2.5rem; padding: 0 0.9rem; border: 1px solid var(--muted-line); border-radius: 6px;
+  background: var(--surface); color: var(--ink); font: inherit; font-size: var(--small); cursor: pointer;
+}
+.controls button { background: var(--action); border-color: var(--action); color: var(--on-action); font-weight: 600; }
+.controls .pick-file { display: inline-flex; align-items: center; color: var(--ink); }
+.pick-file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+button:active, .pick-file:active, select:active { transform: translateY(1px); }
+:focus-visible, .pick-file:focus-within { outline: 2px solid var(--series); outline-offset: 2px; }
+#copied { min-height: 1.3rem; margin-top: 0.5rem; font-size: var(--small); color: var(--quiet); text-align: right; }
+.panel { background: var(--surface); color: var(--ink); border-radius: 10px; margin-top: 1rem; }
+#message { padding: 2rem; }
+.wide { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; font-weight: 400; padding: 0.7rem 1.25rem; white-space: nowrap; }
+thead th { font-size: var(--small); color: var(--quiet); }
+tbody tr { border-top: 1px solid var(--rule); }
+tbody tr.picked { background: var(--picked); }
+#rows th span { display: block; font-size: var(--small); color: var(--quiet); }
+#rows button { padding: 0.15rem 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+#rows button:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.figure { font-size: var(--large); font-weight: 600; }
+.figure, .target, #all-rows { font-variant-numeric: tabular-nums; }
+.target, .change { color: var(--quiet); }
+.badge { display: inline-flex; align-items: center; gap: 0.5rem; }
+.badge svg { width: 1.25rem; height: 1.25rem; padding: 2px; border-radius: 50%; fill: none; stroke: var(--badge-ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; background: var(--badge); }
+.badge { --badge: var(--muted-line); --badge-ink: var(--mark-light); }
+.badge[data-status="good"] { --badge: var(--good); --badge-ink: var(--mark-light); }
+.badge[data-status="close"] { --badge: var(--close); --badge-ink: var(--mark-dark); }
+.badge[data-status="behind"] { --badge: var(--behind); --badge-ink: var(--mark-light); }
+.trend { width: 9rem; }
+.spark { display: block; width: 120px; height: 32px; }
+.spark polyline { fill: none; stroke: var(--muted-line); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.spark circle { fill: var(--series); }
+.chart-panel { padding: 1.25rem; }
+#chart { position: relative; margin-top: 0.75rem; min-height: 260px; }
+#chart svg { display: block; max-width: 100%; touch-action: pan-y; }
+#chart text { font-size: 12px; fill: var(--quiet); }
+#chart .end { font-size: 14px; font-weight: 600; fill: var(--ink); }
+.grid { stroke: var(--rule); }
+.series { fill: none; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.dot { fill: var(--series); stroke: var(--surface); stroke-width: 2; }
+.target-line { stroke: var(--quiet); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.hair { stroke: var(--muted-line); }
+.tip {
+  position: absolute; left: 0; top: 0; display: grid; padding: 0.5rem 0.75rem; pointer-events: none;
+  background: var(--surface); border: 1px solid var(--muted-line); border-radius: 6px; font-size: var(--small); color: var(--quiet); white-space: nowrap;
+}
+.tip strong { font-size: var(--large); color: var(--ink); }
+details { padding: 1rem 1.25rem; }
+summary { cursor: pointer; font-weight: 600; }
+details .wide { margin: 1rem -1.25rem 0; }
+@media (max-width: 52rem) {
+  main { padding: 1.25rem 1rem 3rem; }
+  #copied { text-align: left; }
+  #rows, #rows tr, #rows th, #rows td { display: block; }
+  .score thead { display: none; }
+  #rows tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 1rem; padding: 0.9rem 1rem; }
+  #rows th, #rows td { padding: 0; width: auto; white-space: normal; }
+  #rows .figure { text-align: right; }
+  #rows .target::before { content: "Target "; }
+  #rows .target { order: 1; text-align: right; }
+  #rows .trend { order: 2; }
+  #rows .change { order: 3; text-align: right; align-self: center; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none; transition: none; } }
+@media print { .controls, details { display: none; } body { background: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Weekly KPI</h1>
+      <p id="headline">Loading the week</p>
+    </div>
+    <div class="controls">
+      <label for="week">Week of</label>
+      <select id="week"></select>
+      <label class="pick-file">Open a CSV<input id="file" type="file" accept=".csv,text/csv"></label>
+      <button id="copy" type="button">Copy summary</button>
+    </div>
+  </header>
+  <p id="note" hidden></p>
+  <p id="copied" role="status"></p>
+  <p id="message" class="panel">Loading the figures.</p>
+  <div id="board" hidden>
+    <section class="panel wide" aria-label="Scorecard">
+      <table class="score">
+        <thead><tr>
+          <th scope="col">Measure</th><th scope="col">This week</th><th scope="col">Target</th>
+          <th scope="col">Status</th><th scope="col">Since last week</th><th scope="col">Last 12 weeks</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </section>
+    <section class="panel chart-panel" aria-labelledby="chart-title">
+      <h2 id="chart-title"></h2>
+      <div id="chart"></div>
+    </section>
+    <details class="panel">
+      <summary>Every week as a table</summary>
+      <div class="wide"><table><thead><tr id="all-head"></tr></thead><tbody id="all-rows"></tbody></table></div>
+    </details>
+  </div>
+  <noscript><p class="panel">This page needs JavaScript to read the CSV files. The raw numbers are in data/weeks.csv.</p></noscript>
+</main>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>

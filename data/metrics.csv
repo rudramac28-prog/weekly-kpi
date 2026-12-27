@@ -1,0 +1,7 @@
+metric,unit,target,better,owner
+Emails sent,,3000,higher,Asha
+Positive reply rate,%,3,higher,Asha
+Meetings booked,,15,higher,Ben
+New pipeline,$,60000,higher,Ben
+Reply time,hours,4,lower,Chitra
+Deals won,,3,higher,Dev
